@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>lexer: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">cathon/lexer/lexer.go (96.8%)</option>
+				
+				<option value="file1">cathon/main.go (0.0%)</option>
+				
+				<option value="file2">cathon/repl/repl.go (100.0%)</option>
+				
+				<option value="file3">cathon/token/token.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package lexer
+
+import (
+        "cathon/token"
+        "unicode"
+)
+
+type Lexer struct {
+        input        string
+        position     int
+        readPosition int
+        ch           rune
+}
+
+func New(input string) *Lexer <span class="cov8" title="1">{
+        l := &amp;Lexer{input: input}
+        l.ReadChar()
+        return l
+}</span>
+
+func (l *Lexer) ReadChar() <span class="cov8" title="1">{
+        if l.readPosition &gt;= len(l.input) </span><span class="cov8" title="1">{
+                l.ch = 0
+        }</span> else<span class="cov8" title="1"> {
+                l.ch = []rune(l.input)[l.readPosition]
+        }</span>
+        <span class="cov8" title="1">l.position = l.readPosition
+        l.readPosition += 1</span>
+}
+
+func (l *Lexer) PeekChar() rune <span class="cov8" title="1">{
+        if l.readPosition &gt;= len(l.input) </span><span class="cov0" title="0">{
+                return 0
+        }</span> else<span class="cov8" title="1"> {
+                return []rune(l.input)[l.readPosition]
+        }</span>
+}
+
+func NewToken(tokenType token.TokenType, ch rune) token.Token <span class="cov8" title="1">{
+        return token.Token{Type: tokenType, Literal: string(ch)}
+}</span>
+
+func (l *Lexer) NextToken() token.Token <span class="cov8" title="1">{
+        var tok token.Token
+
+        l.SkipWhiteSpace()
+
+        switch l.ch </span>{
+        case '=':<span class="cov8" title="1">
+                if l.PeekChar() == '=' </span><span class="cov8" title="1">{
+                        ch := l.ch
+                        l.ReadChar()
+                        literal := string(ch) + string(l.ch)
+                        tok = token.Token{Type: token.TokenType(token.EQ), Literal: literal}
+                }</span> else<span class="cov8" title="1"> {
+                        tok = NewToken(token.TokenType(token.ASSIGN), '=')
+                }</span>
+        case '-':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.MINUS), '-')</span>
+        case '/':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.SLASH), '/')</span>
+        case '*':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.ASTERISK), '*')</span>
+        case '!':<span class="cov8" title="1">
+                if l.PeekChar() == '=' </span><span class="cov8" title="1">{
+                        ch := l.ch
+                        l.ReadChar()
+                        literal := string(ch) + string(l.ch)
+                        tok = token.Token{Type: token.TokenType(token.NOTEQ), Literal: literal}
+                }</span> else<span class="cov8" title="1"> {
+                        tok = NewToken(token.TokenType(token.BANG), '!')
+                }</span>
+        case ';':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.SEMICOLON), ';')</span>
+        case '(':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.LPAREN), '(')</span>
+        case ')':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.RPAREN), ')')</span>
+        case ',':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.COMMA), ',')</span>
+        case '+':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.PLUS), '+')</span>
+        case '{':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.LBRACE), '{')</span>
+        case '}':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.RBRACE), '}')</span>
+        case '&lt;':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.LT), '&lt;')</span>
+        case '&gt;':<span class="cov8" title="1">
+                tok = NewToken(token.TokenType(token.GT), '&gt;')</span>
+        case 0:<span class="cov8" title="1">
+                tok.Type = token.EOF
+                tok.Literal = ""</span>
+        default:<span class="cov8" title="1">
+                if unicode.IsLetter(l.ch) </span><span class="cov8" title="1">{
+                        tok.Literal = l.ReadIdentifier()
+                        tok.Type = token.LookupIdent(tok.Literal)
+                        return tok
+                }</span> else<span class="cov8" title="1"> if unicode.IsDigit(l.ch) </span><span class="cov8" title="1">{
+                        tok.Literal = l.ReadNumber()
+                        tok.Type = token.INT
+                        return tok
+                }</span> else<span class="cov0" title="0"> {
+                        tok = NewToken(token.ILLEGAL, l.ch)
+                }</span>
+        }
+        <span class="cov8" title="1">l.ReadChar()
+        return tok</span>
+}
+
+func (l *Lexer) ReadIdentifier() string <span class="cov8" title="1">{
+        position := l.position
+        for unicode.IsLetter(l.ch) </span><span class="cov8" title="1">{
+                l.ReadChar()
+        }</span>
+        <span class="cov8" title="1">return l.input[position:l.position]</span>
+}
+
+func (l *Lexer) ReadNumber() string <span class="cov8" title="1">{
+        position := l.position
+        for unicode.IsDigit(l.ch) </span><span class="cov8" title="1">{
+                l.ReadChar()
+        }</span>
+        <span class="cov8" title="1">return l.input[position:l.position]</span>
+}
+
+func (l *Lexer) SkipWhiteSpace() <span class="cov8" title="1">{
+        for unicode.IsSpace(l.ch) </span><span class="cov8" title="1">{
+                l.ReadChar()
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package main
+
+import (
+        "cathon/repl"
+        "fmt"
+        "os"
+        "os/user"
+)
+
+func main() <span class="cov0" title="0">{
+        user, err := user.Current()
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">fmt.Printf("Hello %s! This is the cathon programming language!\n",
+                user.Username)
+        fmt.Printf("Feel free to type in commands\n")
+        repl.Start(os.Stdin, os.Stdout)</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package repl
+
+import (
+        "bufio"
+        "cathon/lexer"
+        "cathon/token"
+        "fmt"
+        "io"
+)
+
+const PROMPT = "&gt;&gt; "
+
+func Start(in io.Reader, out io.Writer) <span class="cov8" title="1">{
+        scanner := bufio.NewScanner(in)
+
+        for </span><span class="cov8" title="1">{
+                fmt.Fprintf(out, PROMPT)
+                scanned := scanner.Scan()
+                if !scanned </span><span class="cov8" title="1">{
+                        return
+                }</span>
+
+                <span class="cov8" title="1">line := scanner.Text()
+                l := lexer.New(line)
+
+                for tok := l.NextToken(); tok.Type != token.EOF; tok = l.NextToken() </span><span class="cov8" title="1">{
+                        fmt.Fprintf(out, "%+v\n", tok)
+                }</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package token
+
+type TokenType string
+
+const (
+        ILLEGAL = "ILLEGAL"
+        EOF     = "EOF"
+
+        IDENT = "IDENT"
+        INT   = "INT"
+
+        ASSIGN   = "="
+        PLUS     = "+"
+        MINUS    = "-"
+        BANG     = "!"
+        ASTERISK = "*"
+        SLASH    = "/"
+
+        COMMA     = ","
+        SEMICOLON = ";"
+
+        LPAREN = "("
+        RPAREN = ")"
+        LBRACE = "{"
+        RBRACE = "}"
+        LT     = "&lt;"
+        GT     = "&gt;"
+
+        FUNCTION = "FUNCTION"
+        LET      = "LET"
+        TRUE     = "TRUE"
+        FALSE    = "FALSE"
+        IF       = "IF"
+        ELSE     = "ELSE"
+        RETURN   = "RETURN"
+
+        EQ    = "=="
+        NOTEQ = "!="
+        NOT   = "!"
+)
+
+type Token struct {
+        Type    TokenType
+        Literal string
+}
+
+var keywords = map[string]TokenType{
+        "fn":     FUNCTION,
+        "let":    LET,
+        "true":   TRUE,
+        "false":  FALSE,
+        "if":     IF,
+        "else":   ELSE,
+        "return": RETURN,
+}
+
+func LookupIdent(ident string) TokenType <span class="cov8" title="1">{
+        if tok, ok := keywords[ident]; ok </span><span class="cov8" title="1">{
+                return tok
+        }</span>
+        <span class="cov8" title="1">return IDENT</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

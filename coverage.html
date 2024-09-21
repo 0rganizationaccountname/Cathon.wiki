@@ -1,0 +1,2117 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>ast: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">cathon/ast/ast.go (30.4%)</option>
+				
+				<option value="file1">cathon/code/code.go (73.7%)</option>
+				
+				<option value="file2">cathon/evaluator/builtins.go (89.4%)</option>
+				
+				<option value="file3">cathon/evaluator/evaluator.go (89.4%)</option>
+				
+				<option value="file4">cathon/lexer/lexer.go (97.3%)</option>
+				
+				<option value="file5">cathon/main.go (0.0%)</option>
+				
+				<option value="file6">cathon/object/environment.go (100.0%)</option>
+				
+				<option value="file7">cathon/object/object.go (37.7%)</option>
+				
+				<option value="file8">cathon/parser/parser.go (80.6%)</option>
+				
+				<option value="file9">cathon/parser/parser_tracing.go (100.0%)</option>
+				
+				<option value="file10">cathon/repl/repl.go (69.6%)</option>
+				
+				<option value="file11">cathon/token/token.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package ast
+
+import (
+        "bytes"
+        "cathon/token"
+        "strings"
+)
+
+// The base Node interface
+type Node interface {
+        TokenLiteral() string
+        String() string
+}
+
+// All statement nodes implement this
+type Statement interface {
+        Node
+        statementNode()
+}
+
+// All expression nodes implement this
+type Expression interface {
+        Node
+        expressionNode()
+}
+
+type Program struct {
+        Statements []Statement
+}
+
+func (p *Program) TokenLiteral() string <span class="cov0" title="0">{
+        if len(p.Statements) &gt; 0 </span><span class="cov0" title="0">{
+                return p.Statements[0].TokenLiteral()
+        }</span> else<span class="cov0" title="0"> {
+                return ""
+        }</span>
+}
+
+func (p *Program) String() string <span class="cov8" title="1">{
+        var out bytes.Buffer
+
+        for _, s := range p.Statements </span><span class="cov8" title="1">{
+                out.WriteString(s.String())
+        }</span>
+
+        <span class="cov8" title="1">return out.String()</span>
+}
+
+// Statements
+type LetStatement struct {
+        Token token.Token // the token.LET token
+        Name  *Identifier
+        Value Expression
+}
+
+func (ls *LetStatement) statementNode()       {<span class="cov0" title="0">}</span>
+func (ls *LetStatement) TokenLiteral() string <span class="cov8" title="1">{ return ls.Token.Literal }</span>
+func (ls *LetStatement) String() string <span class="cov8" title="1">{
+        var out bytes.Buffer
+
+        out.WriteString(ls.TokenLiteral() + " ")
+        out.WriteString(ls.Name.String())
+        out.WriteString(" = ")
+
+        if ls.Value != nil </span><span class="cov8" title="1">{
+                out.WriteString(ls.Value.String())
+        }</span>
+
+        <span class="cov8" title="1">out.WriteString(";")
+
+        return out.String()</span>
+}
+
+type ReturnStatement struct {
+        Token       token.Token // the 'return' token
+        ReturnValue Expression
+}
+
+func (rs *ReturnStatement) statementNode()       {<span class="cov0" title="0">}</span>
+func (rs *ReturnStatement) TokenLiteral() string <span class="cov8" title="1">{ return rs.Token.Literal }</span>
+func (rs *ReturnStatement) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        out.WriteString(rs.TokenLiteral() + " ")
+
+        if rs.ReturnValue != nil </span><span class="cov0" title="0">{
+                out.WriteString(rs.ReturnValue.String())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString(";")
+
+        return out.String()</span>
+}
+
+type ExpressionStatement struct {
+        Token      token.Token // the first token of the expression
+        Expression Expression
+}
+
+func (es *ExpressionStatement) statementNode()       {<span class="cov0" title="0">}</span>
+func (es *ExpressionStatement) TokenLiteral() string <span class="cov0" title="0">{ return es.Token.Literal }</span>
+func (es *ExpressionStatement) String() string <span class="cov8" title="1">{
+        if es.Expression != nil </span><span class="cov8" title="1">{
+                return es.Expression.String()
+        }</span>
+        <span class="cov0" title="0">return ""</span>
+}
+
+type BlockStatement struct {
+        Token      token.Token // the { token
+        Statements []Statement
+}
+
+func (bs *BlockStatement) statementNode()       {<span class="cov0" title="0">}</span>
+func (bs *BlockStatement) TokenLiteral() string <span class="cov0" title="0">{ return bs.Token.Literal }</span>
+func (bs *BlockStatement) String() string <span class="cov8" title="1">{
+        var out bytes.Buffer
+
+        for _, s := range bs.Statements </span><span class="cov8" title="1">{
+                out.WriteString(s.String())
+        }</span>
+
+        <span class="cov8" title="1">return out.String()</span>
+}
+
+// Expressions
+type Identifier struct {
+        Token token.Token // the token.IDENT token
+        Value string
+}
+
+func (i *Identifier) expressionNode()      {<span class="cov0" title="0">}</span>
+func (i *Identifier) TokenLiteral() string <span class="cov8" title="1">{ return i.Token.Literal }</span>
+func (i *Identifier) String() string       <span class="cov8" title="1">{ return i.Value }</span>
+
+type Boolean struct {
+        Token token.Token
+        Value bool
+}
+
+func (b *Boolean) expressionNode()      {<span class="cov0" title="0">}</span>
+func (b *Boolean) TokenLiteral() string <span class="cov8" title="1">{ return b.Token.Literal }</span>
+func (b *Boolean) String() string       <span class="cov8" title="1">{ return b.Token.Literal }</span>
+
+type IntegerLiteral struct {
+        Token token.Token
+        Value int64
+}
+
+func (il *IntegerLiteral) expressionNode()      {<span class="cov0" title="0">}</span>
+func (il *IntegerLiteral) TokenLiteral() string <span class="cov8" title="1">{ return il.Token.Literal }</span>
+func (il *IntegerLiteral) String() string       <span class="cov8" title="1">{ return il.Token.Literal }</span>
+
+type PrefixExpression struct {
+        Token    token.Token // The prefix token, e.g. !
+        Operator string
+        Right    Expression
+}
+
+func (pe *PrefixExpression) expressionNode()      {<span class="cov0" title="0">}</span>
+func (pe *PrefixExpression) TokenLiteral() string <span class="cov0" title="0">{ return pe.Token.Literal }</span>
+func (pe *PrefixExpression) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        out.WriteString("(")
+        out.WriteString(pe.Operator)
+        out.WriteString(pe.Right.String())
+        out.WriteString(")")
+
+        return out.String()
+}</span>
+
+type InfixExpression struct {
+        Token    token.Token // The operator token, e.g. +
+        Left     Expression
+        Operator string
+        Right    Expression
+}
+
+func (oe *InfixExpression) expressionNode()      {<span class="cov0" title="0">}</span>
+func (oe *InfixExpression) TokenLiteral() string <span class="cov0" title="0">{ return oe.Token.Literal }</span>
+func (oe *InfixExpression) String() string <span class="cov8" title="1">{
+        var out bytes.Buffer
+
+        out.WriteString("(")
+        out.WriteString(oe.Left.String())
+        out.WriteString(" " + oe.Operator + " ")
+        out.WriteString(oe.Right.String())
+        out.WriteString(")")
+
+        return out.String()
+}</span>
+
+type IfExpression struct {
+        Token       token.Token // The 'if' token
+        Condition   Expression
+        Consequence *BlockStatement
+        Alternative *BlockStatement
+}
+
+func (ie *IfExpression) expressionNode()      {<span class="cov0" title="0">}</span>
+func (ie *IfExpression) TokenLiteral() string <span class="cov0" title="0">{ return ie.Token.Literal }</span>
+func (ie *IfExpression) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        out.WriteString("if")
+        out.WriteString(ie.Condition.String())
+        out.WriteString(" ")
+        out.WriteString(ie.Consequence.String())
+
+        if ie.Alternative != nil </span><span class="cov0" title="0">{
+                out.WriteString("else ")
+                out.WriteString(ie.Alternative.String())
+        }</span>
+
+        <span class="cov0" title="0">return out.String()</span>
+}
+
+type FunctionLiteral struct {
+        Token      token.Token // The 'fn' token
+        Parameters []*Identifier
+        Body       *BlockStatement
+}
+
+func (fl *FunctionLiteral) expressionNode()      {<span class="cov0" title="0">}</span>
+func (fl *FunctionLiteral) TokenLiteral() string <span class="cov0" title="0">{ return fl.Token.Literal }</span>
+func (fl *FunctionLiteral) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        params := []string{}
+        for _, p := range fl.Parameters </span><span class="cov0" title="0">{
+                params = append(params, p.String())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString(fl.TokenLiteral())
+        out.WriteString("(")
+        out.WriteString(strings.Join(params, ", "))
+        out.WriteString(") ")
+        out.WriteString(fl.Body.String())
+
+        return out.String()</span>
+}
+
+type CallExpression struct {
+        Token     token.Token // The '(' token
+        Function  Expression  // Identifier or FunctionLiteral
+        Arguments []Expression
+}
+
+func (ce *CallExpression) expressionNode()      {<span class="cov0" title="0">}</span>
+func (ce *CallExpression) TokenLiteral() string <span class="cov0" title="0">{ return ce.Token.Literal }</span>
+func (ce *CallExpression) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        args := []string{}
+        for _, a := range ce.Arguments </span><span class="cov0" title="0">{
+                args = append(args, a.String())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString(ce.Function.String())
+        out.WriteString("(")
+        out.WriteString(strings.Join(args, ", "))
+        out.WriteString(")")
+
+        return out.String()</span>
+}
+
+type StringLiteral struct {
+        Token token.Token
+        Value string
+}
+
+func (sl *StringLiteral) expressionNode()      {<span class="cov0" title="0">}</span>
+func (sl *StringLiteral) TokenLiteral() string <span class="cov0" title="0">{ return sl.Token.Literal }</span>
+func (sl *StringLiteral) String() string       <span class="cov8" title="1">{ return sl.Token.Literal }</span>
+
+type ArrayLiteral struct {
+        Token    token.Token // the '[' token
+        Elements []Expression
+}
+
+func (al *ArrayLiteral) expressionNode()      {<span class="cov0" title="0">}</span>
+func (al *ArrayLiteral) TokenLiteral() string <span class="cov0" title="0">{ return al.Token.Literal }</span>
+func (al *ArrayLiteral) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        elements := []string{}
+        for _, el := range al.Elements </span><span class="cov0" title="0">{
+                elements = append(elements, el.String())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString("[")
+        out.WriteString(strings.Join(elements, ", "))
+        out.WriteString("]")
+
+        return out.String()</span>
+}
+
+type IndexExpression struct {
+        Token token.Token // The [ token
+        Left  Expression
+        Index Expression
+}
+
+func (ie *IndexExpression) expressionNode()      {<span class="cov0" title="0">}</span>
+func (ie *IndexExpression) TokenLiteral() string <span class="cov0" title="0">{ return ie.Token.Literal }</span>
+func (ie *IndexExpression) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        out.WriteString("(")
+        out.WriteString(ie.Left.String())
+        out.WriteString("[")
+        out.WriteString(ie.Index.String())
+        out.WriteString("])")
+
+        return out.String()
+}</span>
+
+type HashLiteral struct {
+        Token token.Token // the '{' token
+        Pairs map[Expression]Expression
+}
+
+func (hl *HashLiteral) expressionNode()      {<span class="cov0" title="0">}</span>
+func (hl *HashLiteral) TokenLiteral() string <span class="cov0" title="0">{ return hl.Token.Literal }</span>
+func (hl *HashLiteral) String() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        pairs := []string{}
+        for key, value := range hl.Pairs </span><span class="cov0" title="0">{
+                pairs = append(pairs, key.String()+":"+value.String())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString("{")
+        out.WriteString(strings.Join(pairs, ", "))
+        out.WriteString("}")
+
+        return out.String()</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package code
+
+import (
+        "encoding/binary"
+        "fmt"
+)
+
+type Instructions []byte
+
+type Opcode byte
+
+const (
+        OpConstant Opcode = iota
+)
+
+type Definition struct {
+        Name          string
+        OperandWidths []int
+}
+
+var definitions = map[Opcode]*Definition{
+        OpConstant: {"OpConstant", []int{2}},
+}
+
+func Lookup(op byte) (*Definition, error) <span class="cov0" title="0">{
+        def, ok := definitions[Opcode(op)]
+        if !ok </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("opcode %d is undefined", op)
+        }</span>
+        <span class="cov0" title="0">return def, nil</span>
+}
+
+func Make(op Opcode, operands []int) []byte <span class="cov8" title="1">{
+        def, ok := definitions[op]
+        if !ok </span><span class="cov0" title="0">{
+                return []byte{}
+        }</span>
+
+        <span class="cov8" title="1">instructionLen := 1
+        for _, w := range def.OperandWidths </span><span class="cov8" title="1">{
+                instructionLen += w
+        }</span>
+
+        <span class="cov8" title="1">instruction := make([]byte, instructionLen)
+        instruction[0] = byte(op)
+        offset := 1
+        for i, o := range operands </span><span class="cov8" title="1">{
+                width := def.OperandWidths[i]
+                switch width </span>{
+                case 2:<span class="cov8" title="1">
+                        binary.BigEndian.PutUint16(instruction[offset:], uint16(o))</span>
+                }
+                <span class="cov8" title="1">offset += width</span>
+        }
+
+        <span class="cov8" title="1">return instruction</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package evaluator
+
+import (
+        "cathon/object"
+        "fmt"
+)
+
+var builtins = map[string]*object.Builtin{
+        "len": {Fn: func(args ...object.Object) object.Object <span class="cov8" title="1">{
+                if len(args) != 1 </span><span class="cov8" title="1">{
+                        return newError("wrong number of arguments. got=%d, want=1",
+                                len(args))
+                }</span>
+
+                <span class="cov8" title="1">switch arg := args[0].(type) </span>{
+                case *object.Array:<span class="cov8" title="1">
+                        return &amp;object.Integer{Value: int64(len(arg.Elements))}</span>
+                case *object.String:<span class="cov8" title="1">
+                        return &amp;object.Integer{Value: int64(len(arg.Value))}</span>
+                default:<span class="cov8" title="1">
+                        return newError("argument to `len` not supported, got %s",
+                                args[0].Type())</span>
+                }
+        },
+        },
+        "puts": {
+                Fn: func(args ...object.Object) object.Object <span class="cov8" title="1">{
+                        for _, arg := range args </span><span class="cov8" title="1">{
+                                fmt.Println(arg.Inspect())
+                        }</span>
+
+                        <span class="cov8" title="1">return NULL</span>
+                },
+        },
+        "first": {
+                Fn: func(args ...object.Object) object.Object <span class="cov8" title="1">{
+                        if len(args) != 1 </span><span class="cov0" title="0">{
+                                return newError("wrong number of arguments. got=%d, want=1",
+                                        len(args))
+                        }</span>
+                        <span class="cov8" title="1">if args[0].Type() != object.ARRAY_OBJ </span><span class="cov8" title="1">{
+                                return newError("argument to `first` must be ARRAY, got %s",
+                                        args[0].Type())
+                        }</span>
+
+                        <span class="cov8" title="1">arr := args[0].(*object.Array)
+                        if len(arr.Elements) &gt; 0 </span><span class="cov8" title="1">{
+                                return arr.Elements[0]
+                        }</span>
+
+                        <span class="cov8" title="1">return NULL</span>
+                },
+        },
+        "last": {
+                Fn: func(args ...object.Object) object.Object <span class="cov8" title="1">{
+                        if len(args) != 1 </span><span class="cov0" title="0">{
+                                return newError("wrong number of arguments. got=%d, want=1",
+                                        len(args))
+                        }</span>
+                        <span class="cov8" title="1">if args[0].Type() != object.ARRAY_OBJ </span><span class="cov8" title="1">{
+                                return newError("argument to `last` must be ARRAY, got %s",
+                                        args[0].Type())
+                        }</span>
+
+                        <span class="cov8" title="1">arr := args[0].(*object.Array)
+                        length := len(arr.Elements)
+                        if length &gt; 0 </span><span class="cov8" title="1">{
+                                return arr.Elements[length-1]
+                        }</span>
+
+                        <span class="cov8" title="1">return NULL</span>
+                },
+        },
+        "rest": {
+                Fn: func(args ...object.Object) object.Object <span class="cov8" title="1">{
+                        if len(args) != 1 </span><span class="cov0" title="0">{
+                                return newError("wrong number of arguments. got=%d, want=1",
+                                        len(args))
+                        }</span>
+                        <span class="cov8" title="1">if args[0].Type() != object.ARRAY_OBJ </span><span class="cov0" title="0">{
+                                return newError("argument to `rest` must be ARRAY, got %s",
+                                        args[0].Type())
+                        }</span>
+
+                        <span class="cov8" title="1">arr := args[0].(*object.Array)
+                        length := len(arr.Elements)
+                        if length &gt; 0 </span><span class="cov8" title="1">{
+                                newElements := make([]object.Object, length-1)
+                                copy(newElements, arr.Elements[1:length])
+                                return &amp;object.Array{Elements: newElements}
+                        }</span>
+
+                        <span class="cov8" title="1">return NULL</span>
+                },
+        },
+        "push": {
+                Fn: func(args ...object.Object) object.Object <span class="cov8" title="1">{
+                        if len(args) != 2 </span><span class="cov0" title="0">{
+                                return newError("wrong number of arguments. got=%d, want=2",
+                                        len(args))
+                        }</span>
+                        <span class="cov8" title="1">if args[0].Type() != object.ARRAY_OBJ </span><span class="cov8" title="1">{
+                                return newError("argument to `push` must be ARRAY, got %s",
+                                        args[0].Type())
+                        }</span>
+
+                        <span class="cov8" title="1">arr := args[0].(*object.Array)
+                        length := len(arr.Elements)
+
+                        newElements := make([]object.Object, length+1)
+                        copy(newElements, arr.Elements)
+                        newElements[length] = args[1]
+
+                        return &amp;object.Array{Elements: newElements}</span>
+                },
+        },
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package evaluator
+
+import (
+        "fmt"
+        "cathon/ast"
+        "cathon/object"
+)
+
+var (
+        NULL  = &amp;object.Null{}
+        TRUE  = &amp;object.Boolean{Value: true}
+        FALSE = &amp;object.Boolean{Value: false}
+)
+
+func Eval(node ast.Node, env *object.Environment) object.Object <span class="cov8" title="1">{
+        switch node := node.(type) </span>{
+
+        // Statements
+        case *ast.Program:<span class="cov8" title="1">
+                return evalProgram(node, env)</span>
+
+        case *ast.BlockStatement:<span class="cov8" title="1">
+                return evalBlockStatement(node, env)</span>
+
+        case *ast.ExpressionStatement:<span class="cov8" title="1">
+                return Eval(node.Expression, env)</span>
+
+        case *ast.ReturnStatement:<span class="cov8" title="1">
+                val := Eval(node.ReturnValue, env)
+                if isError(val) </span><span class="cov8" title="1">{
+                        return val
+                }</span>
+                <span class="cov8" title="1">return &amp;object.ReturnValue{Value: val}</span>
+
+        case *ast.LetStatement:<span class="cov8" title="1">
+                val := Eval(node.Value, env)
+                if isError(val) </span><span class="cov0" title="0">{
+                        return val
+                }</span>
+                <span class="cov8" title="1">env.Set(node.Name.Value, val)</span>
+
+        // Expressions
+        case *ast.IntegerLiteral:<span class="cov8" title="1">
+                return &amp;object.Integer{Value: node.Value}</span>
+
+        case *ast.StringLiteral:<span class="cov8" title="1">
+                return &amp;object.String{Value: node.Value}</span>
+
+        case *ast.Boolean:<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(node.Value)</span>
+
+        case *ast.PrefixExpression:<span class="cov8" title="1">
+                right := Eval(node.Right, env)
+                if isError(right) </span><span class="cov0" title="0">{
+                        return right
+                }</span>
+                <span class="cov8" title="1">return evalPrefixExpression(node.Operator, right)</span>
+
+        case *ast.InfixExpression:<span class="cov8" title="1">
+                left := Eval(node.Left, env)
+                if isError(left) </span><span class="cov8" title="1">{
+                        return left
+                }</span>
+
+                <span class="cov8" title="1">right := Eval(node.Right, env)
+                if isError(right) </span><span class="cov0" title="0">{
+                        return right
+                }</span>
+
+                <span class="cov8" title="1">return evalInfixExpression(node.Operator, left, right)</span>
+
+        case *ast.IfExpression:<span class="cov8" title="1">
+                return evalIfExpression(node, env)</span>
+
+        case *ast.Identifier:<span class="cov8" title="1">
+                return evalIdentifier(node, env)</span>
+
+        case *ast.FunctionLiteral:<span class="cov8" title="1">
+                params := node.Parameters
+                body := node.Body
+                return &amp;object.Function{Parameters: params, Env: env, Body: body}</span>
+
+        case *ast.CallExpression:<span class="cov8" title="1">
+                function := Eval(node.Function, env)
+                if isError(function) </span><span class="cov0" title="0">{
+                        return function
+                }</span>
+
+                <span class="cov8" title="1">args := evalExpressions(node.Arguments, env)
+                if len(args) == 1 &amp;&amp; isError(args[0]) </span><span class="cov0" title="0">{
+                        return args[0]
+                }</span>
+
+                <span class="cov8" title="1">return applyFunction(function, args)</span>
+
+        case *ast.ArrayLiteral:<span class="cov8" title="1">
+                elements := evalExpressions(node.Elements, env)
+                if len(elements) == 1 &amp;&amp; isError(elements[0]) </span><span class="cov0" title="0">{
+                        return elements[0]
+                }</span>
+                <span class="cov8" title="1">return &amp;object.Array{Elements: elements}</span>
+
+        case *ast.IndexExpression:<span class="cov8" title="1">
+                left := Eval(node.Left, env)
+                if isError(left) </span><span class="cov0" title="0">{
+                        return left
+                }</span>
+                <span class="cov8" title="1">index := Eval(node.Index, env)
+                if isError(index) </span><span class="cov0" title="0">{
+                        return index
+                }</span>
+                <span class="cov8" title="1">return evalIndexExpression(left, index)</span>
+
+        case *ast.HashLiteral:<span class="cov8" title="1">
+                return evalHashLiteral(node, env)</span>
+
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func evalProgram(program *ast.Program, env *object.Environment) object.Object <span class="cov8" title="1">{
+        var result object.Object
+
+        for _, statement := range program.Statements </span><span class="cov8" title="1">{
+                result = Eval(statement, env)
+
+                switch result := result.(type) </span>{
+                case *object.ReturnValue:<span class="cov8" title="1">
+                        return result.Value</span>
+                case *object.Error:<span class="cov8" title="1">
+                        return result</span>
+                }
+        }
+
+        <span class="cov8" title="1">return result</span>
+}
+
+func evalBlockStatement(
+        block *ast.BlockStatement,
+        env *object.Environment,
+) object.Object <span class="cov8" title="1">{
+        var result object.Object
+
+        for _, statement := range block.Statements </span><span class="cov8" title="1">{
+                result = Eval(statement, env)
+
+                if result != nil </span><span class="cov8" title="1">{
+                        rt := result.Type()
+                        if rt == object.RETURN_VALUE_OBJ || rt == object.ERROR_OBJ </span><span class="cov8" title="1">{
+                                return result
+                        }</span>
+                }
+        }
+
+        <span class="cov8" title="1">return result</span>
+}
+
+func nativeBoolToBooleanObject(input bool) *object.Boolean <span class="cov8" title="1">{
+        if input </span><span class="cov8" title="1">{
+                return TRUE
+        }</span>
+        <span class="cov8" title="1">return FALSE</span>
+}
+
+func evalPrefixExpression(operator string, right object.Object) object.Object <span class="cov8" title="1">{
+        switch operator </span>{
+        case "!":<span class="cov8" title="1">
+                return evalBangOperatorExpression(right)</span>
+        case "-":<span class="cov8" title="1">
+                return evalMinusPrefixOperatorExpression(right)</span>
+        default:<span class="cov0" title="0">
+                return newError("unknown operator: %s%s", operator, right.Type())</span>
+        }
+}
+
+func evalInfixExpression(
+        operator string,
+        left, right object.Object,
+) object.Object <span class="cov8" title="1">{
+        switch </span>{
+        case left.Type() == object.INTEGER_OBJ &amp;&amp; right.Type() == object.INTEGER_OBJ:<span class="cov8" title="1">
+                return evalIntegerInfixExpression(operator, left, right)</span>
+        case left.Type() == object.STRING_OBJ &amp;&amp; right.Type() == object.STRING_OBJ:<span class="cov8" title="1">
+                return evalStringInfixExpression(operator, left, right)</span>
+        case operator == "==":<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(left == right)</span>
+        case operator == "!=":<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(left != right)</span>
+        case left.Type() != right.Type():<span class="cov8" title="1">
+                return newError("type mismatch: %s %s %s",
+                        left.Type(), operator, right.Type())</span>
+        default:<span class="cov8" title="1">
+                return newError("unknown operator: %s %s %s",
+                        left.Type(), operator, right.Type())</span>
+        }
+}
+
+func evalBangOperatorExpression(right object.Object) object.Object <span class="cov8" title="1">{
+        switch right </span>{
+        case TRUE:<span class="cov8" title="1">
+                return FALSE</span>
+        case FALSE:<span class="cov8" title="1">
+                return TRUE</span>
+        case NULL:<span class="cov0" title="0">
+                return TRUE</span>
+        default:<span class="cov8" title="1">
+                return FALSE</span>
+        }
+}
+
+func evalMinusPrefixOperatorExpression(right object.Object) object.Object <span class="cov8" title="1">{
+        if right.Type() != object.INTEGER_OBJ </span><span class="cov8" title="1">{
+                return newError("unknown operator: -%s", right.Type())
+        }</span>
+
+        <span class="cov8" title="1">value := right.(*object.Integer).Value
+        return &amp;object.Integer{Value: -value}</span>
+}
+
+func evalIntegerInfixExpression(
+        operator string,
+        left, right object.Object,
+) object.Object <span class="cov8" title="1">{
+        leftVal := left.(*object.Integer).Value
+        rightVal := right.(*object.Integer).Value
+
+        switch operator </span>{
+        case "+":<span class="cov8" title="1">
+                return &amp;object.Integer{Value: leftVal + rightVal}</span>
+        case "-":<span class="cov8" title="1">
+                return &amp;object.Integer{Value: leftVal - rightVal}</span>
+        case "*":<span class="cov8" title="1">
+                return &amp;object.Integer{Value: leftVal * rightVal}</span>
+        case "/":<span class="cov8" title="1">
+                return &amp;object.Integer{Value: leftVal / rightVal}</span>
+        case "&lt;":<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(leftVal &lt; rightVal)</span>
+        case "&gt;":<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(leftVal &gt; rightVal)</span>
+        case "==":<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(leftVal == rightVal)</span>
+        case "!=":<span class="cov8" title="1">
+                return nativeBoolToBooleanObject(leftVal != rightVal)</span>
+        default:<span class="cov0" title="0">
+                return newError("unknown operator: %s %s %s",
+                        left.Type(), operator, right.Type())</span>
+        }
+}
+
+func evalStringInfixExpression(
+        operator string,
+        left, right object.Object,
+) object.Object <span class="cov8" title="1">{
+        if operator != "+" </span><span class="cov8" title="1">{
+                return newError("unknown operator: %s %s %s",
+                        left.Type(), operator, right.Type())
+        }</span>
+
+        <span class="cov8" title="1">leftVal := left.(*object.String).Value
+        rightVal := right.(*object.String).Value
+        return &amp;object.String{Value: leftVal + rightVal}</span>
+}
+
+func evalIfExpression(
+        ie *ast.IfExpression,
+        env *object.Environment,
+) object.Object <span class="cov8" title="1">{
+        condition := Eval(ie.Condition, env)
+        if isError(condition) </span><span class="cov0" title="0">{
+                return condition
+        }</span>
+
+        <span class="cov8" title="1">if isTruthy(condition) </span><span class="cov8" title="1">{
+                return Eval(ie.Consequence, env)
+        }</span> else<span class="cov8" title="1"> if ie.Alternative != nil </span><span class="cov8" title="1">{
+                return Eval(ie.Alternative, env)
+        }</span> else<span class="cov8" title="1"> {
+                return NULL
+        }</span>
+}
+
+func evalIdentifier(
+        node *ast.Identifier,
+        env *object.Environment,
+) object.Object <span class="cov8" title="1">{
+        if val, ok := env.Get(node.Value); ok </span><span class="cov8" title="1">{
+                return val
+        }</span>
+
+        <span class="cov8" title="1">if builtin, ok := builtins[node.Value]; ok </span><span class="cov8" title="1">{
+                return builtin
+        }</span>
+
+        <span class="cov8" title="1">return newError("identifier not found: " + node.Value)</span>
+}
+
+func isTruthy(obj object.Object) bool <span class="cov8" title="1">{
+        switch obj </span>{
+        case NULL:<span class="cov0" title="0">
+                return false</span>
+        case TRUE:<span class="cov8" title="1">
+                return true</span>
+        case FALSE:<span class="cov8" title="1">
+                return false</span>
+        default:<span class="cov8" title="1">
+                return true</span>
+        }
+}
+
+func newError(format string, a ...interface{}) *object.Error <span class="cov8" title="1">{
+        return &amp;object.Error{Message: fmt.Sprintf(format, a...)}
+}</span>
+
+func isError(obj object.Object) bool <span class="cov8" title="1">{
+        if obj != nil </span><span class="cov8" title="1">{
+                return obj.Type() == object.ERROR_OBJ
+        }</span>
+        <span class="cov0" title="0">return false</span>
+}
+
+func evalExpressions(
+        exps []ast.Expression,
+        env *object.Environment,
+) []object.Object <span class="cov8" title="1">{
+        var result []object.Object
+
+        for _, e := range exps </span><span class="cov8" title="1">{
+                evaluated := Eval(e, env)
+                if isError(evaluated) </span><span class="cov0" title="0">{
+                        return []object.Object{evaluated}
+                }</span>
+                <span class="cov8" title="1">result = append(result, evaluated)</span>
+        }
+
+        <span class="cov8" title="1">return result</span>
+}
+
+func applyFunction(fn object.Object, args []object.Object) object.Object <span class="cov8" title="1">{
+        switch fn := fn.(type) </span>{
+
+        case *object.Function:<span class="cov8" title="1">
+                extendedEnv := extendFunctionEnv(fn, args)
+                evaluated := Eval(fn.Body, extendedEnv)
+                return unwrapReturnValue(evaluated)</span>
+
+        case *object.Builtin:<span class="cov8" title="1">
+                return fn.Fn(args...)</span>
+
+        default:<span class="cov0" title="0">
+                return newError("not a function: %s", fn.Type())</span>
+        }
+}
+
+func extendFunctionEnv(
+        fn *object.Function,
+        args []object.Object,
+) *object.Environment <span class="cov8" title="1">{
+        env := object.NewEnclosedEnvironment(fn.Env)
+
+        for paramIdx, param := range fn.Parameters </span><span class="cov8" title="1">{
+                env.Set(param.Value, args[paramIdx])
+        }</span>
+
+        <span class="cov8" title="1">return env</span>
+}
+
+func unwrapReturnValue(obj object.Object) object.Object <span class="cov8" title="1">{
+        if returnValue, ok := obj.(*object.ReturnValue); ok </span><span class="cov8" title="1">{
+                return returnValue.Value
+        }</span>
+
+        <span class="cov8" title="1">return obj</span>
+}
+
+func evalIndexExpression(left, index object.Object) object.Object <span class="cov8" title="1">{
+        switch </span>{
+        case left.Type() == object.ARRAY_OBJ &amp;&amp; index.Type() == object.INTEGER_OBJ:<span class="cov8" title="1">
+                return evalArrayIndexExpression(left, index)</span>
+        case left.Type() == object.HASH_OBJ:<span class="cov8" title="1">
+                return evalHashIndexExpression(left, index)</span>
+        default:<span class="cov8" title="1">
+                return newError("index operator not supported: %s", left.Type())</span>
+        }
+}
+
+func evalArrayIndexExpression(array, index object.Object) object.Object <span class="cov8" title="1">{
+        arrayObject := array.(*object.Array)
+        idx := index.(*object.Integer).Value
+        max := int64(len(arrayObject.Elements) - 1)
+
+        if idx &lt; 0 || idx &gt; max </span><span class="cov8" title="1">{
+                return NULL
+        }</span>
+
+        <span class="cov8" title="1">return arrayObject.Elements[idx]</span>
+}
+
+func evalHashLiteral(
+        node *ast.HashLiteral,
+        env *object.Environment,
+) object.Object <span class="cov8" title="1">{
+        pairs := make(map[object.HashKey]object.HashPair)
+
+        for keyNode, valueNode := range node.Pairs </span><span class="cov8" title="1">{
+                key := Eval(keyNode, env)
+                if isError(key) </span><span class="cov0" title="0">{
+                        return key
+                }</span>
+
+                <span class="cov8" title="1">hashKey, ok := key.(object.Hashable)
+                if !ok </span><span class="cov0" title="0">{
+                        return newError("unusable as hash key: %s", key.Type())
+                }</span>
+
+                <span class="cov8" title="1">value := Eval(valueNode, env)
+                if isError(value) </span><span class="cov0" title="0">{
+                        return value
+                }</span>
+
+                <span class="cov8" title="1">hashed := hashKey.HashKey()
+                pairs[hashed] = object.HashPair{Key: key, Value: value}</span>
+        }
+
+        <span class="cov8" title="1">return &amp;object.Hash{Pairs: pairs}</span>
+}
+
+func evalHashIndexExpression(hash, index object.Object) object.Object <span class="cov8" title="1">{
+        hashObject := hash.(*object.Hash)
+
+        key, ok := index.(object.Hashable)
+        if !ok </span><span class="cov8" title="1">{
+                return newError("unusable as hash key: %s", index.Type())
+        }</span>
+
+        <span class="cov8" title="1">pair, ok := hashObject.Pairs[key.HashKey()]
+        if !ok </span><span class="cov8" title="1">{
+                return NULL
+        }</span>
+
+        <span class="cov8" title="1">return pair.Value</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package lexer
+
+import (
+        "cathon/token"
+        "unicode"
+)
+
+type Lexer struct {
+        input        string
+        position     int
+        readPosition int
+        ch           rune
+}
+
+func New(input string) *Lexer <span class="cov8" title="1">{
+        l := &amp;Lexer{input: input}
+        l.ReadChar()
+        return l
+}</span>
+
+func (l *Lexer) ReadChar() <span class="cov8" title="1">{
+        if l.readPosition &gt;= len(l.input) </span><span class="cov8" title="1">{
+                l.ch = 0
+        }</span> else<span class="cov8" title="1"> {
+                l.ch = []rune(l.input)[l.readPosition]
+        }</span>
+        <span class="cov8" title="1">l.position = l.readPosition
+        l.readPosition += 1</span>
+}
+
+func (l *Lexer) PeekChar() rune <span class="cov8" title="1">{
+        if l.readPosition &gt;= len(l.input) </span><span class="cov0" title="0">{
+                return 0
+        }</span> else<span class="cov8" title="1"> {
+                return []rune(l.input)[l.readPosition]
+        }</span>
+}
+
+func NewToken(tokenType token.TokenType, ch rune) token.Token <span class="cov8" title="1">{
+        return token.Token{Type: tokenType, Literal: string(ch)}
+}</span>
+
+func (l *Lexer) NextToken() token.Token <span class="cov8" title="1">{
+        var tok token.Token
+
+        l.SkipWhiteSpace()
+
+        switch l.ch </span>{
+        case '=':<span class="cov8" title="1">
+                if l.PeekChar() == '=' </span><span class="cov8" title="1">{
+                        ch := l.ch
+                        l.ReadChar()
+                        literal := string(ch) + string(l.ch)
+                        tok = token.Token{Type: token.EQ, Literal: literal}
+                }</span> else<span class="cov8" title="1"> {
+                        tok = NewToken(token.ASSIGN, l.ch)
+                }</span>
+        case '+':<span class="cov8" title="1">
+                tok = NewToken(token.PLUS, l.ch)</span>
+        case '-':<span class="cov8" title="1">
+                tok = NewToken(token.MINUS, l.ch)</span>
+        case '!':<span class="cov8" title="1">
+                if l.PeekChar() == '=' </span><span class="cov8" title="1">{
+                        ch := l.ch
+                        l.ReadChar()
+                        literal := string(ch) + string(l.ch)
+                        tok = token.Token{Type: token.NOTEQ, Literal: literal}
+                }</span> else<span class="cov8" title="1"> {
+                        tok = NewToken(token.BANG, l.ch)
+                }</span>
+        case '/':<span class="cov8" title="1">
+                tok = NewToken(token.SLASH, l.ch)</span>
+        case '*':<span class="cov8" title="1">
+                tok = NewToken(token.ASTERISK, l.ch)</span>
+        case '&lt;':<span class="cov8" title="1">
+                tok = NewToken(token.LT, l.ch)</span>
+        case '&gt;':<span class="cov8" title="1">
+                tok = NewToken(token.GT, l.ch)</span>
+        case ';':<span class="cov8" title="1">
+                tok = NewToken(token.SEMICOLON, l.ch)</span>
+        case ':':<span class="cov8" title="1">
+                tok = NewToken(token.COLON, l.ch)</span>
+        case ',':<span class="cov8" title="1">
+                tok = NewToken(token.COMMA, l.ch)</span>
+        case '{':<span class="cov8" title="1">
+                tok = NewToken(token.LBRACE, l.ch)</span>
+        case '}':<span class="cov8" title="1">
+                tok = NewToken(token.RBRACE, l.ch)</span>
+        case '(':<span class="cov8" title="1">
+                tok = NewToken(token.LPAREN, l.ch)</span>
+        case ')':<span class="cov8" title="1">
+                tok = NewToken(token.RPAREN, l.ch)</span>
+        case '"':<span class="cov8" title="1">
+                tok.Type = token.STRING
+                tok.Literal = l.ReadString()</span>
+        case '[':<span class="cov8" title="1">
+                tok = NewToken(token.LBRACKET, l.ch)</span>
+        case ']':<span class="cov8" title="1">
+                tok = NewToken(token.RBRACKET, l.ch)</span>
+        case 0:<span class="cov8" title="1">
+                tok.Literal = ""
+                tok.Type = token.EOF</span>
+        default:<span class="cov8" title="1">
+                if unicode.IsLetter(l.ch) </span><span class="cov8" title="1">{
+                        tok.Literal = l.ReadIdentifier()
+                        tok.Type = token.LookupIdent(tok.Literal)
+                        return tok
+                }</span> else<span class="cov8" title="1"> if unicode.IsDigit(l.ch) </span><span class="cov8" title="1">{
+                        tok.Type = token.INT
+                        tok.Literal = l.ReadNumber()
+                        return tok
+                }</span> else<span class="cov0" title="0"> {
+                        tok = NewToken(token.ILLEGAL, l.ch)
+                }</span>
+        }
+
+        <span class="cov8" title="1">l.ReadChar()
+        return tok</span>
+}
+
+func (l *Lexer) ReadIdentifier() string <span class="cov8" title="1">{
+        position := l.position
+        for unicode.IsLetter(l.ch) </span><span class="cov8" title="1">{
+                l.ReadChar()
+        }</span>
+        <span class="cov8" title="1">return l.input[position:l.position]</span>
+}
+
+func (l *Lexer) ReadNumber() string <span class="cov8" title="1">{
+        position := l.position
+        for unicode.IsDigit(l.ch) </span><span class="cov8" title="1">{
+                l.ReadChar()
+        }</span>
+        <span class="cov8" title="1">return l.input[position:l.position]</span>
+}
+
+func (l *Lexer) SkipWhiteSpace() <span class="cov8" title="1">{
+        for unicode.IsSpace(l.ch) </span><span class="cov8" title="1">{
+                l.ReadChar()
+        }</span>
+}
+
+func (l *Lexer) ReadString() string <span class="cov8" title="1">{
+        position := l.position + 1
+        for </span><span class="cov8" title="1">{
+                l.ReadChar()
+                if l.ch == '"' || l.ch == 0 </span><span class="cov8" title="1">{
+                        break</span>
+                }
+        }
+        <span class="cov8" title="1">return l.input[position:l.position]</span>
+}</pre>
+		
+		<pre class="file" id="file5" style="display: none">package main
+
+import (
+        "cathon/repl"
+        "fmt"
+        "os"
+        "os/user"
+)
+
+func main() <span class="cov0" title="0">{
+        user, err := user.Current()
+        if err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+        <span class="cov0" title="0">fmt.Printf("Hello %s! This is the cathon programming language!\n",
+                user.Username)
+        fmt.Printf("Feel free to type in commands\n")
+        repl.Start(os.Stdin, os.Stdout)</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package object
+
+func NewEnclosedEnvironment(outer *Environment) *Environment <span class="cov8" title="1">{
+        env := NewEnvironment()
+        env.outer = outer
+        return env
+}</span>
+
+func NewEnvironment() *Environment <span class="cov8" title="1">{
+        s := make(map[string]Object)
+        return &amp;Environment{store: s, outer: nil}
+}</span>
+
+type Environment struct {
+        store map[string]Object
+        outer *Environment
+}
+
+func (e *Environment) Get(name string) (Object, bool) <span class="cov8" title="1">{
+        obj, ok := e.store[name]
+        if !ok &amp;&amp; e.outer != nil </span><span class="cov8" title="1">{
+                obj, ok = e.outer.Get(name)
+        }</span>
+        <span class="cov8" title="1">return obj, ok</span>
+}
+
+func (e *Environment) Set(name string, val Object) Object <span class="cov8" title="1">{
+        e.store[name] = val
+        return val
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package object
+
+import (
+        "bytes"
+        "cathon/ast"
+        "fmt"
+        "hash/fnv"
+        "strings"
+)
+
+type BuiltinFunction func(args ...Object) Object
+
+type ObjectType string
+
+const (
+        NULL_OBJ  = "NULL"
+        ERROR_OBJ = "ERROR"
+
+        INTEGER_OBJ = "INTEGER"
+        BOOLEAN_OBJ = "BOOLEAN"
+        STRING_OBJ  = "STRING"
+
+        RETURN_VALUE_OBJ = "RETURN_VALUE"
+
+        FUNCTION_OBJ = "FUNCTION"
+        BUILTIN_OBJ  = "BUILTIN"
+
+        ARRAY_OBJ = "ARRAY"
+        HASH_OBJ  = "HASH"
+)
+
+type HashKey struct {
+        Type  ObjectType
+        Value uint64
+}
+
+type Hashable interface {
+        HashKey() HashKey
+}
+
+type Object interface {
+        Type() ObjectType
+        Inspect() string
+}
+
+type Integer struct {
+        Value int64
+}
+
+func (i *Integer) Type() ObjectType <span class="cov8" title="1">{ return INTEGER_OBJ }</span>
+func (i *Integer) Inspect() string  <span class="cov8" title="1">{ return fmt.Sprintf("%d", i.Value) }</span>
+func (i *Integer) HashKey() HashKey <span class="cov8" title="1">{
+        return HashKey{Type: i.Type(), Value: uint64(i.Value)}
+}</span>
+
+type Boolean struct {
+        Value bool
+}
+
+func (b *Boolean) Type() ObjectType <span class="cov8" title="1">{ return BOOLEAN_OBJ }</span>
+func (b *Boolean) Inspect() string  <span class="cov0" title="0">{ return fmt.Sprintf("%t", b.Value) }</span>
+func (b *Boolean) HashKey() HashKey <span class="cov8" title="1">{
+        var value uint64
+
+        if b.Value </span><span class="cov8" title="1">{
+                value = 1
+        }</span> else<span class="cov8" title="1"> {
+                value = 0
+        }</span>
+
+        <span class="cov8" title="1">return HashKey{Type: b.Type(), Value: value}</span>
+}
+
+type Null struct{}
+
+func (n *Null) Type() ObjectType <span class="cov0" title="0">{ return NULL_OBJ }</span>
+func (n *Null) Inspect() string  <span class="cov0" title="0">{ return "null" }</span>
+
+type ReturnValue struct {
+        Value Object
+}
+
+func (rv *ReturnValue) Type() ObjectType <span class="cov8" title="1">{ return RETURN_VALUE_OBJ }</span>
+func (rv *ReturnValue) Inspect() string  <span class="cov0" title="0">{ return rv.Value.Inspect() }</span>
+
+type Error struct {
+        Message string
+}
+
+func (e *Error) Type() ObjectType <span class="cov8" title="1">{ return ERROR_OBJ }</span>
+func (e *Error) Inspect() string  <span class="cov0" title="0">{ return "ERROR: " + e.Message }</span>
+
+type Function struct {
+        Parameters []*ast.Identifier
+        Body       *ast.BlockStatement
+        Env        *Environment
+}
+
+func (f *Function) Type() ObjectType <span class="cov8" title="1">{ return FUNCTION_OBJ }</span>
+func (f *Function) Inspect() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        params := []string{}
+        for _, p := range f.Parameters </span><span class="cov0" title="0">{
+                params = append(params, p.String())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString("fn")
+        out.WriteString("(")
+        out.WriteString(strings.Join(params, ", "))
+        out.WriteString(") {\n")
+        out.WriteString(f.Body.String())
+        out.WriteString("\n}")
+
+        return out.String()</span>
+}
+
+type String struct {
+        Value string
+}
+
+func (s *String) Type() ObjectType <span class="cov8" title="1">{ return STRING_OBJ }</span>
+func (s *String) Inspect() string  <span class="cov8" title="1">{ return s.Value }</span>
+func (s *String) HashKey() HashKey <span class="cov8" title="1">{
+        h := fnv.New64a()
+        h.Write([]byte(s.Value))
+
+        return HashKey{Type: s.Type(), Value: h.Sum64()}
+}</span>
+
+type Builtin struct {
+        Fn BuiltinFunction
+}
+
+func (b *Builtin) Type() ObjectType <span class="cov8" title="1">{ return BUILTIN_OBJ }</span>
+func (b *Builtin) Inspect() string  <span class="cov0" title="0">{ return "builtin function" }</span>
+
+type Array struct {
+        Elements []Object
+}
+
+func (ao *Array) Type() ObjectType <span class="cov8" title="1">{ return ARRAY_OBJ }</span>
+func (ao *Array) Inspect() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        elements := []string{}
+        for _, e := range ao.Elements </span><span class="cov0" title="0">{
+                elements = append(elements, e.Inspect())
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString("[")
+        out.WriteString(strings.Join(elements, ", "))
+        out.WriteString("]")
+
+        return out.String()</span>
+}
+
+type HashPair struct {
+        Key   Object
+        Value Object
+}
+
+type Hash struct {
+        Pairs map[HashKey]HashPair
+}
+
+func (h *Hash) Type() ObjectType <span class="cov8" title="1">{ return HASH_OBJ }</span>
+func (h *Hash) Inspect() string <span class="cov0" title="0">{
+        var out bytes.Buffer
+
+        pairs := []string{}
+        for _, pair := range h.Pairs </span><span class="cov0" title="0">{
+                pairs = append(pairs, fmt.Sprintf("%s: %s",
+                        pair.Key.Inspect(), pair.Value.Inspect()))
+        }</span>
+
+        <span class="cov0" title="0">out.WriteString("{")
+        out.WriteString(strings.Join(pairs, ", "))
+        out.WriteString("}")
+
+        return out.String()</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package parser
+
+import (
+        "cathon/ast"
+        "cathon/lexer"
+        "cathon/token"
+        "fmt"
+        "strconv"
+)
+const (
+        _ int = iota
+        LOWEST
+        EQUALS      //==
+        LESSGREATER // &lt;, &gt;
+        SUM         //+
+        PRODUCT     //*
+        PREFIX      //-x, !x
+        CALL        //foo()
+        INDEX       // array[index]
+)
+type Parser struct {
+        l *lexer.Lexer
+
+        errors    []string
+        curToken  token.Token
+        peekToken token.Token
+
+        prefixParseFns map[token.TokenType]prefixParseFn
+        infixParseFns  map[token.TokenType]infixParseFn
+}
+type (
+        prefixParseFn func() ast.Expression
+        infixParseFn  func(left ast.Expression) ast.Expression
+)
+var precedences = map[token.TokenType]int{
+        token.EQ:       EQUALS,
+        token.NOTEQ:    EQUALS,
+        token.LT:       LESSGREATER,
+        token.GT:       LESSGREATER,
+        token.PLUS:     SUM,
+        token.MINUS:    SUM,
+        token.SLASH:    PRODUCT,
+        token.ASTERISK: PRODUCT,
+        token.LPAREN: CALL,
+        token.LBRACKET: INDEX,
+}
+
+func New(lexerP *lexer.Lexer) *Parser <span class="cov8" title="1">{
+        p := &amp;Parser{
+                l:      lexerP,
+                errors: []string{},
+        }
+        p.NextToken()
+        p.NextToken()
+
+        p.prefixParseFns = make(map[token.TokenType]prefixParseFn)
+        p.registerPrefix(token.IDENT, p.ParseIdentifier)
+        p.registerPrefix(token.INT, p.ParseIntegerLiteral)
+        p.registerPrefix(token.STRING, p.ParseStringLiteral)
+        p.registerPrefix(token.BANG, p.ParsePrefixExpression)
+        p.registerPrefix(token.MINUS, p.ParsePrefixExpression)
+        p.registerPrefix(token.TRUE, p.ParseBool)
+        p.registerPrefix(token.FALSE, p.ParseBool)
+        p.registerPrefix(token.IF, p.ParseIfExpression)
+        p.registerPrefix(token.LPAREN, p.ParseGroupedExpression)
+        p.registerPrefix(token.FUNCTION, p.ParseFunctionExpression)
+        p.registerPrefix(token.LBRACKET, p.ParseArrayLiteral)
+        p.registerPrefix(token.LBRACE, p.ParseHashLiteral)
+        p.infixParseFns = make(map[token.TokenType]infixParseFn)
+        p.registerInfix(token.PLUS, p.ParseInfixExpression)
+        p.registerInfix(token.MINUS, p.ParseInfixExpression)
+        p.registerInfix(token.ASTERISK, p.ParseInfixExpression)
+        p.registerInfix(token.SLASH, p.ParseInfixExpression)
+        p.registerInfix(token.EQ, p.ParseInfixExpression)
+        p.registerInfix(token.NOTEQ, p.ParseInfixExpression)
+        p.registerInfix(token.LT, p.ParseInfixExpression)
+        p.registerInfix(token.GT, p.ParseInfixExpression)
+        p.registerInfix(token.LPAREN, p.ParseCallExpression)
+        p.registerInfix(token.LBRACKET, p.ParseIndexExpression)
+
+        return p
+}</span>
+func (p *Parser) NextToken() <span class="cov8" title="1">{
+        defer untrace(trace("NextToken"))
+        p.curToken = p.peekToken
+        p.peekToken = p.l.NextToken()
+        fmt.Printf("%s %p\n", p.curToken.Literal, p)
+}</span>
+func (parserP *Parser) ParseIdentifier() ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseIdentifier"))
+        return &amp;ast.Identifier{Token: parserP.curToken, Value: parserP.curToken.Literal}
+}</span>
+func (parserP *Parser) ParseIntegerLiteral() ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseIntegerLiteral"))
+        lit := &amp;ast.IntegerLiteral{Token: parserP.curToken}
+
+        value, err := strconv.ParseInt(parserP.curToken.Literal, 0, 64)
+        if err != nil </span><span class="cov0" title="0">{
+                msg := fmt.Sprintf("could not parse %q as integer", parserP.curToken.Literal)
+                parserP.errors = append(parserP.errors, msg)
+                return nil
+        }</span>
+        <span class="cov8" title="1">lit.Value = value
+        return lit</span>
+}
+func (p *Parser) ParseStringLiteral() ast.Expression <span class="cov8" title="1">{
+        return &amp;ast.StringLiteral{Token: p.curToken, Value: p.curToken.Literal}
+}</span>
+func (parserP *Parser) ParseBool() ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseBool: " + parserP.curToken.Literal))
+        fmt.Printf("%p\n", parserP)
+        return &amp;ast.Boolean{Token: parserP.curToken, Value: parserP.CurTokenIs(token.TRUE)}
+}</span>
+func (parserP *Parser) ParseGroupedExpression() ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseGroupedExpression"))
+        parserP.NextToken()
+        exp := parserP.ParseExpression(LOWEST)
+        if !parserP.ExpectPeek(token.RPAREN) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">return exp</span>
+}
+func (parserP *Parser) ParseIfExpression() ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseIfExpression"))
+
+        exp := &amp;ast.IfExpression{Token: parserP.curToken}
+
+        if !parserP.ExpectPeek(token.LPAREN) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">parserP.NextToken()
+        exp.Condition = parserP.ParseExpression(LOWEST)
+
+        if !parserP.ExpectPeek(token.RPAREN) || !parserP.ExpectPeek(token.LBRACE) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">exp.Consequence = parserP.ParseBlockStatement()
+
+        if parserP.PeekTokenIs(token.ELSE) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+                if !parserP.ExpectPeek(token.LBRACE) </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">exp.Alternative = parserP.ParseBlockStatement()</span>
+        }
+
+        <span class="cov8" title="1">return exp</span>
+}
+func (parserP *Parser) ParseFunctionExpression() ast.Expression <span class="cov8" title="1">{
+        exp := &amp;ast.FunctionLiteral{Token: parserP.curToken}
+
+        if !parserP.ExpectPeek(token.LPAREN)</span><span class="cov0" title="0">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">exp.Parameters = parserP.ParseFunctionParameters()
+
+        if !parserP.ExpectPeek(token.LBRACE)</span><span class="cov0" title="0">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">exp.Body = parserP.ParseBlockStatement()
+
+        return exp</span>
+}
+func (parserP*Parser) ParseFunctionParameters() []*ast.Identifier<span class="cov8" title="1">{
+        identifiers := []*ast.Identifier{}
+
+        if parserP.PeekTokenIs(token.RPAREN) </span><span class="cov0" title="0">{
+        parserP.NextToken()
+        return identifiers
+        }</span>
+        <span class="cov8" title="1">parserP.NextToken()
+
+        ident := &amp;ast.Identifier{Token: parserP.curToken, Value: parserP.curToken.Literal}
+        identifiers = append(identifiers, ident)
+
+        for parserP.PeekTokenIs(token.COMMA) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+                parserP.NextToken()
+                ident:= &amp;ast.Identifier{Token: parserP.curToken, Value: parserP.curToken.Literal}
+                identifiers = append(identifiers, ident)
+        }</span>
+
+        <span class="cov8" title="1">if !parserP.ExpectPeek(token.RPAREN) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">return identifiers</span>
+}
+func (parserP *Parser) ParseBlockStatement() *ast.BlockStatement <span class="cov8" title="1">{
+        defer untrace(trace("ParseBlockStatement"))
+        block := &amp;ast.BlockStatement{Token: parserP.curToken}
+        block.Statements = []ast.Statement{}
+
+        parserP.NextToken()
+
+        for !parserP.CurTokenIs(token.RBRACE) &amp;&amp; !parserP.CurTokenIs(token.EOF) </span><span class="cov8" title="1">{
+                stmt := parserP.ParseStatement()
+                if stmt != nil </span><span class="cov8" title="1">{
+                        block.Statements = append(block.Statements, stmt)
+                }</span>
+                <span class="cov8" title="1">parserP.NextToken()</span>
+        }
+        <span class="cov8" title="1">return block</span>
+}
+func (parserP *Parser) ParsePrefixExpression() ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParsePrefixExpression"))
+        expression := &amp;ast.PrefixExpression{
+                Token:    parserP.curToken,
+                Operator: parserP.curToken.Literal,
+        }
+
+        parserP.NextToken()
+
+        expression.Right = parserP.ParseExpression(PREFIX)
+
+        return expression
+}</span>
+func (parserP *Parser) ParseInfixExpression(left ast.Expression) ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseInfixExpression"))
+        expression := &amp;ast.InfixExpression{
+                Token:    parserP.curToken,
+                Operator: parserP.curToken.Literal,
+                Left:     left,
+        }
+        precedence := parserP.CurPrecedence()
+        parserP.NextToken()
+        expression.Right = parserP.ParseExpression(precedence)
+
+        return expression
+}</span>
+func (parserP *Parser) PeekPrecedence() int <span class="cov8" title="1">{
+        if p, ok := precedences[parserP.peekToken.Type]; ok </span><span class="cov8" title="1">{
+                return p
+        }</span>
+        <span class="cov8" title="1">return LOWEST</span>
+}
+func (parserP *Parser) CurPrecedence() int <span class="cov8" title="1">{
+        if p, ok := precedences[parserP.curToken.Type]; ok </span><span class="cov8" title="1">{
+                return p
+        }</span>
+        <span class="cov0" title="0">return LOWEST</span>
+}
+func (parserP *Parser) registerPrefix(tokenType token.TokenType, fn prefixParseFn) <span class="cov8" title="1">{
+        parserP.prefixParseFns[tokenType] = fn
+}</span>
+func (parserP *Parser) registerInfix(tokenType token.TokenType, fn infixParseFn) <span class="cov8" title="1">{
+        parserP.infixParseFns[tokenType] = fn
+}</span>
+func (parserP *Parser) ParseProgram() *ast.Program <span class="cov8" title="1">{
+        program := &amp;ast.Program{}
+        program.Statements = []ast.Statement{}
+        for parserP.curToken.Type != token.EOF </span><span class="cov8" title="1">{
+                stmt := parserP.ParseStatement()
+                if stmt != nil </span><span class="cov8" title="1">{
+                        program.Statements = append(program.Statements, stmt)
+                }</span>
+                <span class="cov8" title="1">parserP.NextToken()</span>
+        }
+        <span class="cov8" title="1">return program</span>
+}
+func (parserP *Parser) ParseStatement() ast.Statement <span class="cov8" title="1">{
+        defer untrace(trace("ParseStatement"))
+        switch parserP.curToken.Type </span>{
+        case token.LET:<span class="cov8" title="1">
+                return parserP.ParseLetStatement()</span>
+        case token.RETURN:<span class="cov8" title="1">
+                return parserP.ParseReturnStatement()</span>
+        default:<span class="cov8" title="1">
+                return parserP.ParseExpressionStatement()</span>
+        }
+}
+func (parserP *Parser) ParseLetStatement() *ast.LetStatement <span class="cov8" title="1">{
+        defer untrace(trace("ParseLetStatement"))
+        stmt := &amp;ast.LetStatement{Token: parserP.curToken}
+
+        if !parserP.ExpectPeek(token.IDENT) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">stmt.Name = &amp;ast.Identifier{Token: parserP.curToken, Value: parserP.curToken.Literal}
+
+        if !parserP.ExpectPeek(token.ASSIGN) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">parserP.NextToken()
+        stmt.Value = parserP.ParseExpression(LOWEST)
+        for !parserP.CurTokenIs(token.SEMICOLON) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+        }</span>
+
+        <span class="cov8" title="1">return stmt</span>
+}
+func (parserP *Parser) ParseReturnStatement() *ast.ReturnStatement <span class="cov8" title="1">{
+        defer untrace(trace("ParseReturnStatement"))
+        stmt := &amp;ast.ReturnStatement{Token: parserP.curToken}
+
+        parserP.NextToken()
+
+        stmt.ReturnValue = parserP.ParseExpression(LOWEST)
+
+        for !parserP.CurTokenIs(token.SEMICOLON) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+        }</span>
+
+        <span class="cov8" title="1">return stmt</span>
+}
+func (parserP *Parser) ParseExpressionStatement() *ast.ExpressionStatement <span class="cov8" title="1">{
+        defer untrace(trace("ParseExpressionStatement"))
+        stmt := &amp;ast.ExpressionStatement{Token: parserP.curToken}
+        stmt.Expression = parserP.ParseExpression(LOWEST)
+
+        if parserP.PeekTokenIs(token.SEMICOLON) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+        }</span>
+
+        <span class="cov8" title="1">return stmt</span>
+}
+func (parserP *Parser) ParseExpression(precedence int) ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseExpression"))
+        prefix := parserP.prefixParseFns[parserP.curToken.Type]
+        if prefix == nil </span><span class="cov0" title="0">{
+                parserP.RegisterParsePrefixError(parserP.curToken.Type)
+                return nil
+        }</span>
+        <span class="cov8" title="1">leftExp := prefix()
+
+        for !parserP.PeekTokenIs(token.SEMICOLON) &amp;&amp; precedence &lt; parserP.PeekPrecedence() </span><span class="cov8" title="1">{
+                infix := parserP.infixParseFns[parserP.peekToken.Type]
+                if infix == nil </span><span class="cov0" title="0">{
+                        return leftExp
+                }</span>
+                <span class="cov8" title="1">parserP.NextToken()
+                leftExp = infix(leftExp)</span>
+        }
+        <span class="cov8" title="1">return leftExp</span>
+}
+func (parserP *Parser) CurTokenIs(tokenType token.TokenType) bool <span class="cov8" title="1">{
+        return parserP.curToken.Type == tokenType
+}</span>
+func (parserP *Parser) PeekTokenIs(tokenType token.TokenType) bool <span class="cov8" title="1">{
+        return parserP.peekToken.Type == tokenType
+}</span>
+func (parserP *Parser) ExpectPeek(tokenType token.TokenType) bool <span class="cov8" title="1">{
+        if parserP.PeekTokenIs(tokenType) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+                return true
+        }</span> else<span class="cov0" title="0"> {
+                parserP.PeekError(tokenType)
+                return false
+        }</span>
+}
+func (parserP *Parser) PeekError(tokenType token.TokenType) <span class="cov0" title="0">{
+                fmt.Printf("wth its not working")
+        msg := fmt.Sprintf("expected next token to be %s, got %s instead", tokenType, parserP.peekToken.Type)
+        parserP.errors = append(parserP.errors, msg)
+}</span>
+func (parserP *Parser) Errors() []string <span class="cov8" title="1">{
+        return parserP.errors
+}</span>
+func (parserP *Parser) RegisterParsePrefixError(tokenType token.TokenType) <span class="cov0" title="0">{
+        fmt.Printf("wth its not working")
+        msg := fmt.Sprintf("no parse prefix function for %s", tokenType)
+        parserP.errors = append(parserP.errors, msg)
+}</span>
+func (parserP *Parser) ParseCallExpression(function ast.Expression) ast.Expression <span class="cov8" title="1">{
+        defer untrace(trace("ParseCallExpression"))
+        exp := &amp;ast.CallExpression{Token: parserP.curToken, Function: function}
+        exp.Arguments = parserP. ParseExpressionList(token.RPAREN)
+        return exp
+}</span>
+func (parserP *Parser) ParseCallArguments()[]*ast.Identifier <span class="cov0" title="0">{
+        defer untrace(trace("ParseCallArguments"))
+        args := []*ast.Identifier{}
+
+        if parserP.PeekTokenIs(token.RPAREN) </span><span class="cov0" title="0">{
+                parserP.NextToken()
+                return args
+        }</span>
+
+        <span class="cov0" title="0">parserP.NextToken()
+        ident := &amp;ast.Identifier{Token: parserP.curToken, Value: parserP.curToken.Literal}
+        args = append(args, ident)
+
+        for parserP.PeekTokenIs(token.COMMA) </span><span class="cov0" title="0">{
+                parserP.NextToken()
+                parserP.NextToken()
+                ident := &amp;ast.Identifier{Token: parserP.curToken, Value: parserP.curToken.Literal}
+                args = append(args, ident)
+        }</span>
+
+        <span class="cov0" title="0">if !parserP.ExpectPeek(token.RPAREN) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov0" title="0">return args</span>
+}
+
+func (parserP *Parser) ParseExpressionList(end token.TokenType) []ast.Expression <span class="cov8" title="1">{
+        list := []ast.Expression{}
+
+        if parserP.PeekTokenIs(end) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+                return list
+        }</span>
+
+        <span class="cov8" title="1">parserP.NextToken()
+        list = append(list, parserP.ParseExpression(LOWEST))
+
+        for parserP.PeekTokenIs(token.COMMA) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+                parserP.NextToken()
+                list = append(list, parserP.ParseExpression(LOWEST))
+        }</span>
+
+        <span class="cov8" title="1">if !parserP.ExpectPeek(end) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">return list</span>
+}
+
+func (parserP *Parser) ParseArrayLiteral() ast.Expression <span class="cov8" title="1">{
+        array := &amp;ast.ArrayLiteral{Token: parserP.curToken}
+
+        array.Elements = parserP.ParseExpressionList(token.RBRACKET)
+
+        return array
+}</span>
+
+func (parserP *Parser) ParseIndexExpression(left ast.Expression) ast.Expression <span class="cov8" title="1">{
+        exp := &amp;ast.IndexExpression{Token: parserP.curToken, Left: left}
+
+        parserP.NextToken()
+        exp.Index = parserP.ParseExpression(LOWEST)
+
+        if !parserP.ExpectPeek(token.RBRACKET) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">return exp</span>
+}
+
+func (parserP *Parser) ParseHashLiteral() ast.Expression <span class="cov8" title="1">{
+        hash := &amp;ast.HashLiteral{Token: parserP.curToken}
+        hash.Pairs = make(map[ast.Expression]ast.Expression)
+
+        for !parserP.PeekTokenIs(token.RBRACE) </span><span class="cov8" title="1">{
+                parserP.NextToken()
+                key := parserP.ParseExpression(LOWEST)
+
+                if !parserP.ExpectPeek(token.COLON) </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">parserP.NextToken()
+                value := parserP.ParseExpression(LOWEST)
+
+                hash.Pairs[key] = value
+
+                if !parserP.PeekTokenIs(token.RBRACE) &amp;&amp; !parserP.ExpectPeek(token.COMMA) </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+        }
+
+        <span class="cov8" title="1">if !parserP.ExpectPeek(token.RBRACE) </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">return hash</span>
+}</pre>
+		
+		<pre class="file" id="file9" style="display: none">package parser
+
+import (
+        "fmt"
+        "strings"
+)
+
+var traceLevel int = 0
+
+const traceIdentPlaceholder string = "\t"
+
+func identLevel() string <span class="cov8" title="1">{
+        return strings.Repeat(traceIdentPlaceholder, traceLevel-1)
+}</span>
+
+func tracePrint(fs string) <span class="cov8" title="1">{
+        fmt.Printf("%s%s\n", identLevel(), fs)
+}</span>
+
+func incIdent() <span class="cov8" title="1">{ traceLevel = traceLevel + 1 }</span>
+func decIdent() <span class="cov8" title="1">{ traceLevel = traceLevel - 1 }</span>
+
+func trace(msg string) string <span class="cov8" title="1">{
+        incIdent()
+        tracePrint("BEGIN " + msg)
+        return msg
+}</span>
+
+func untrace(msg string) <span class="cov8" title="1">{
+        tracePrint("END " + msg)
+        decIdent()
+}</span>
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package repl
+
+import (
+        "bufio"
+        "cathon/evaluator"
+        "cathon/lexer"
+        "cathon/object"
+        "cathon/parser"
+        "io"
+)
+
+const PROMPT = "&gt;&gt; "
+
+func Start(in io.Reader, out io.Writer) <span class="cov8" title="1">{
+        scanner := bufio.NewScanner(in)
+        env := object.NewEnvironment()
+
+        for </span><span class="cov8" title="1">{
+                print(PROMPT)
+                scanned := scanner.Scan()
+                if !scanned </span><span class="cov8" title="1">{
+                        return
+                }</span>
+
+                <span class="cov8" title="1">line := scanner.Text()
+                l := lexer.New(line)
+                p := parser.New(l)
+
+                program := p.ParseProgram()
+                if len(p.Errors()) != 0 </span><span class="cov0" title="0">{
+                        printParserErrors(out, p.Errors())
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">evaluated := evaluator.Eval(program, env)
+                if evaluated != nil </span><span class="cov8" title="1">{
+                        io.WriteString(out, evaluated.Inspect())
+                        io.WriteString(out, "\n")
+                }</span>
+        }
+}
+
+const MONKEY_FACE = `            __,__
+   .--.  .-"     "-.  .--.
+  / .. \/  .-. .-.  \/ .. \
+ | |  '|  /   Y   \  |'  | |
+ | \   \  \ 0 | 0 /  /   / |
+  \ '- ,\.-"""""""-./, -' /
+   ''-' /_   ^ ^   _\ '-''
+       |  \._   _./  |
+       \   \ '~' /   /
+        '._ '-=-' _.'
+           '-----'
+`
+
+func printParserErrors(out io.Writer, errors []string) <span class="cov0" title="0">{
+        io.WriteString(out, MONKEY_FACE)
+        io.WriteString(out, "Woops! We ran into some monkey business here!\n")
+        io.WriteString(out, " parser errors:\n")
+        for _, msg := range errors </span><span class="cov0" title="0">{
+                io.WriteString(out, "\t"+msg+"\n")
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package token
+
+type TokenType string
+
+const (
+        ILLEGAL = "ILLEGAL"
+        EOF     = "EOF"
+
+        IDENT  = "IDENT"
+        INT    = "INT"
+        STRING = "STRING" // "foobar"
+
+        ASSIGN   = "="
+        PLUS     = "+"
+        MINUS    = "-"
+        BANG     = "!"
+        ASTERISK = "*"
+        SLASH    = "/"
+
+        COMMA     = ","
+        SEMICOLON = ";"
+        COLON     = ":"
+
+        LPAREN   = "("
+        RPAREN   = ")"
+        LBRACE   = "{"
+        RBRACE   = "}"
+        LBRACKET = "["
+        RBRACKET = "]"
+        LT       = "&lt;"
+        GT       = "&gt;"
+
+        FUNCTION = "FUNCTION"
+        LET      = "LET"
+        TRUE     = "TRUE"
+        FALSE    = "FALSE"
+        IF       = "IF"
+        ELSE     = "ELSE"
+        RETURN   = "RETURN"
+
+        EQ    = "=="
+        NOTEQ = "!="
+        NOT   = "!"
+)
+
+type Token struct {
+        Type    TokenType
+        Literal string
+}
+
+var keywords = map[string]TokenType{
+        "fn":     FUNCTION,
+        "let":    LET,
+        "true":   TRUE,
+        "false":  FALSE,
+        "if":     IF,
+        "else":   ELSE,
+        "return": RETURN,
+}
+
+func LookupIdent(ident string) TokenType <span class="cov8" title="1">{
+        if tok, ok := keywords[ident]; ok </span><span class="cov8" title="1">{
+                return tok
+        }</span>
+        <span class="cov8" title="1">return IDENT</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
